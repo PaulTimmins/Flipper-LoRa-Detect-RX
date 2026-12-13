@@ -13,7 +13,16 @@ static void draw_listen(Canvas* canvas, const Model* m) {
         m->survey ? "SCAN" : "WATCH",
         m->log_error ? " ERR" : (m->logging ? " REC" : ""));
     canvas_draw_str(canvas, 0, 8, text);
-    canvas_draw_str(canvas, 0, 18, p->name);
+    unsigned shown = m->scroll < m->count ? m->scroll : 0;
+    if(shown == 0 && m->count > 1 &&
+       (m->heard[0].payload_state == 6 || m->heard[0].payload_state == 1) &&
+       m->heard[1].packet_type == 18 &&
+       (int32_t)(m->hold_private_until - furi_get_tick()) > 0)
+        shown = 1;
+    const Heard* h = m->count ? &m->heard[shown] : NULL;
+    bool chat = h && m->details && (h->packet_type == 16 || h->packet_type == 17) &&
+                h->name[0];
+    canvas_draw_str(canvas, 0, 18, chat ? h->name : p->name);
     canvas_draw_line(canvas, 0, 20, 127, 20);
     if(m->radio_error)
         canvas_draw_str(canvas, 0, 34, "Radio unavailable");
@@ -29,13 +38,6 @@ static void draw_listen(Canvas* canvas, const Model* m) {
         snprintf(text, sizeof(text), "Lost pulses: %lu", (unsigned long)m->drops);
         canvas_draw_str(canvas, 0, 54, text);
     } else {
-        unsigned shown = m->scroll < m->count ? m->scroll : 0;
-        if(shown == 0 && m->count > 1 &&
-           (m->heard[0].payload_state == 6 || m->heard[0].payload_state == 1) &&
-           m->heard[1].packet_type == 18 &&
-           (int32_t)(m->hold_private_until - furi_get_tick()) > 0)
-            shown = 1;
-        const Heard* h = &m->heard[shown];
         if(m->details && (h->payload_state || h->event.sync == 0x12)) {
             bool path_route = h->packet_type == 8 && !h->name[0] &&
                               (!strncmp(h->detail, "via ", 4) ||
@@ -56,8 +58,8 @@ static void draw_listen(Canvas* canvas, const Model* m) {
                                  !m->decode_mode       ? "Decode: Off" :
                                  m->decode_available   ? "Unsupported PHY" :
                                                          "Decode: low memory";
-            if((h->packet_type == 16 || h->packet_type == 17) && h->name[0])
-                snprintf(text, sizeof(text), "%.22s", h->name);
+            if(chat)
+                snprintf(text, sizeof(text), "%.22s", h->detail);
             else if(path_route)
                 snprintf(
                     text, sizeof(text), "Path%s %ddBm %uB", h->payload_state == 4 ? "" : "?",
@@ -70,8 +72,8 @@ static void draw_listen(Canvas* canvas, const Model* m) {
                     h->packet_type >= 0 ? traffic_type(h->packet_type) : status,
                     h->packet_type >= 0 && h->payload_state != 4 ? "?" : "");
             canvas_draw_str(canvas, 0, 30, text);
-            if((h->packet_type == 16 || h->packet_type == 17) && h->name[0])
-                snprintf(text, sizeof(text), "%.22s", h->detail);
+            if(chat)
+                snprintf(text, sizeof(text), "%.22s", strlen(h->detail) > 22 ? h->detail + 22 : "");
             else
                 snprintf(
                     text,
@@ -100,10 +102,8 @@ static void draw_listen(Canvas* canvas, const Model* m) {
                     h->crc_corrections);
             else
                 snprintf(text, sizeof(text), "%ddBm %uB tentative", h->rssi, h->payload_length);
-            if((h->packet_type == 16 || h->packet_type == 17) && h->name[0])
-                snprintf(
-                    text, sizeof(text), "%.22s",
-                    strlen(h->detail) > 22 ? h->detail + 22 : "");
+            if(chat)
+                snprintf(text, sizeof(text), "%.22s", strlen(h->detail) > 44 ? h->detail + 44 : "");
             else if(h->packet_type == 18 ||
                h->packet_type == 33 || h->packet_type == 46) {
                 /* Show the preview in place of the generic confidence line. */

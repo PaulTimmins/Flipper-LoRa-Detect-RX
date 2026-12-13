@@ -3,7 +3,6 @@
 #include <furi_hal.h>
 #include <gui/gui.h>
 #include "chat_keyboard.h"
-#include "chat_keyboard.h"
 #include "capture_codec.h"
 #include "channel_catalog.h"
 #include "node_cache.h"
@@ -38,7 +37,7 @@ typedef struct {
     uint8_t crc_corrections;
     int8_t packet_type;
     uint8_t query_reply;
-    char name[33], detail[48];
+    char name[33], detail[68];
 } Heard;
 typedef struct {
     Heard heard[HISTORY];
@@ -527,13 +526,12 @@ static void payload_decoded(const LoraPayloadResult* raw, void* context) {
             h->copies = result->combined_copies;
             if((result->packet_type == 16 || result->packet_type == 17) &&
                result->channel_name[0]) {
-                /* The channel identifies this chat; use both remaining lines
-                 * for consecutive message text rather than repeating its type. */
+                /* The channel moves to the header; all body rows show text. */
                 snprintf(h->name, sizeof(h->name), "%.32s", result->channel_name);
-                snprintf(h->detail, sizeof(h->detail), "%.47s", result->text);
+                snprintf(h->detail, sizeof(h->detail), "%.67s", result->text);
             } else {
                 memcpy(h->name, result->name, sizeof(h->name));
-                memcpy(h->detail, result->detail, sizeof(h->detail));
+                snprintf(h->detail, sizeof(h->detail), "%.47s", result->detail);
             }
             break;
         }
@@ -749,7 +747,7 @@ static void describe_addressed_private(App* a) {
                heard->generation == a->capture.generation &&
                heard->frequency == a->capture.frequency) {
                 heard->packet_type = r->packet_type;
-                memcpy(heard->detail, r->detail, sizeof(heard->detail));
+                snprintf(heard->detail, sizeof(heard->detail), "%.47s", r->detail);
             }
         }
         furi_mutex_release(a->mutex);
