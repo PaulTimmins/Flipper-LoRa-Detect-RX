@@ -1,0 +1,13 @@
+App(
+    appid="lora_detect_rx",
+    name="LoRa Detect",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="lora_detect_app",
+    requires=["gui"],
+    stack_size=2048,
+    fap_category="Sub-GHz",
+    fap_icon="lora_icon.png",
+    fap_version="0.1.0",
+    fap_description="Receive-only LoRa activity and mesh packet viewer",
+    fap_author="Paul Timmins and Codex",
+)

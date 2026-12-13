@@ -1,0 +1,36 @@
+# Raw captures can contain node names, keys and GPS positions from adverts.
+# Keep them out of the public repo unless deliberately scrubbed.
+captures/
+__pycache__/
+*.pyc
+dist/
+.vscode/
+.DS_Store
+
+# Local host-test executables
+/tests/host_detect
+/tests/test_detector
+*.dSYM/
+
+/tests/host_payload
+/tests/test_payload
+
+/tests/test_report
+
+/tests/test_protocol
+
+/tests/test_capture
+/tests/test_channel_catalog
+/tests/test_node_cache
+/tests/test_node_index
+/tests/test_decode_policy
+/tests/test_edge_correlate
+
+# Device identity backups contain private keys; never publish them.
+identity.bin
+node.bin
+nodes.idx
+name.bin
+hashtag.bin
+sequence.bin
+/apps_data/
