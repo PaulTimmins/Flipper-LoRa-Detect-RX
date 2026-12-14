@@ -654,8 +654,8 @@ static void capture_finish(App* a) {
     furi_mutex_release(a->mutex);
     uint8_t job = 1;
     if(furi_message_queue_put(a->decode_jobs, &job, 0) != FuriStatusOk) {
-        /* TX signing and radio captures share the one-slot worker queue. A
-         * late capture can race the signer; keep RX alive and mark it skipped. */
+        /* A late capture can find the one-slot worker queue occupied. Keep
+         * RX alive and mark the capture skipped. */
         furi_mutex_acquire(a->mutex, FuriWaitForever);
         for(unsigned i = 0; i < a->model.count; ++i)
             if(a->model.heard[i].generation == a->capture.generation &&
