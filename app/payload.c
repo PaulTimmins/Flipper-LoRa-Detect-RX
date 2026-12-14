@@ -454,6 +454,12 @@ static bool describe_payload(LoraPayloadResult* r) {
             snprintf(
                 r->detail, sizeof(r->detail), "Control 0x%02X (%u bytes)", r->data[offset], len);
         }
+    } else if(r->packet_type == 2) {
+        if(r->length - offset >= 2)
+            snprintf(r->detail, sizeof(r->detail), "Encrypted %02X > %02X",
+                     r->data[offset + 1], r->data[offset]);
+        else
+            snprintf(r->detail, sizeof(r->detail), "Truncated direct header");
     } else if(r->packet_type == 0 || r->packet_type == 1) {
         if(r->length - offset >= 4)
             snprintf(

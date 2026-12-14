@@ -482,9 +482,19 @@ static void cancel_pending(App* a) {
 static void payload_decoded(const LoraPayloadResult* raw, void* context) {
     App* a = context;
     LoraPayloadResult parsed = *raw;
-    if(parsed.meshtastic && parsed.payload_complete)
+    if(parsed.meshtastic && parsed.payload_complete) {
         lora_mt_describe(&parsed, a->capture.mt_crypto);
-    else if(!parsed.meshtastic) {
+        if(parsed.packet_type == 33) {
+            uint32_t to = (uint32_t)parsed.data[0] | ((uint32_t)parsed.data[1] << 8) |
+                          ((uint32_t)parsed.data[2] << 16) | ((uint32_t)parsed.data[3] << 24);
+            if(to == UINT32_MAX)
+                snprintf(parsed.channel_name, sizeof(parsed.channel_name), "LongFast");
+            else
+                snprintf(parsed.channel_name, sizeof(parsed.channel_name),
+                         "Private !%02X%02X%02X%02X", parsed.data[7], parsed.data[6],
+                         parsed.data[5], parsed.data[4]);
+        }
+    } else if(!parsed.meshtastic) {
         if(lora_mc_public_describe(&parsed, a->capture.mc_crypto))
             snprintf(parsed.channel_name, sizeof(parsed.channel_name), "Public");
         else if(lora_mc_channel_describe(&parsed, &a->capture.channel))
@@ -524,11 +534,15 @@ static void payload_decoded(const LoraPayloadResult* raw, void* context) {
             h->crc_corrections = result->crc_corrections;
             h->packet_type = result->packet_type;
             h->copies = result->combined_copies;
-            if((result->packet_type == 16 || result->packet_type == 17) &&
+            if((result->packet_type == 16 || result->packet_type == 17 ||
+                result->packet_type == 33) &&
                result->channel_name[0]) {
                 /* The channel moves to the header; all body rows show text. */
                 snprintf(h->name, sizeof(h->name), "%.32s", result->channel_name);
                 snprintf(h->detail, sizeof(h->detail), "%.67s", result->text);
+            } else if(result->packet_type == 2) {
+                snprintf(h->name, sizeof(h->name), "%.32s", result->name);
+                snprintf(h->detail, sizeof(h->detail), "%.47s", result->detail);
             } else {
                 memcpy(h->name, result->name, sizeof(h->name));
                 snprintf(h->detail, sizeof(h->detail), "%.47s", result->detail);
@@ -739,7 +753,19 @@ static void describe_addressed_private(App* a) {
                 }
             }
         }
+        bool anonymous = r->packet_type == 7;
         if(!lora_mc_private_describe(r, &a->identity, peer)) continue;
+        char peer_name[33] = "";
+        if(a->node_file && r->packet_type == 18) {
+            const uint8_t* key = peer;
+            if(anonymous) {
+                unsigned at = (r->data[0] & 3) == 0 || (r->data[0] & 3) == 3 ? 5 : 1;
+                unsigned path = r->data[at++];
+                at += (path & 63) * ((path >> 6) + 1);
+                key = r->data + at + 1;
+            }
+            if(key) node_lookup(a->node_file, key, 32, peer_name);
+        }
         furi_mutex_acquire(a->mutex, FuriWaitForever);
         for(unsigned j = 0; j < a->model.count; ++j) {
             Heard* heard = &a->model.heard[j];
@@ -747,7 +773,13 @@ static void describe_addressed_private(App* a) {
                heard->generation == a->capture.generation &&
                heard->frequency == a->capture.frequency) {
                 heard->packet_type = r->packet_type;
-                snprintf(heard->detail, sizeof(heard->detail), "%.47s", r->detail);
+                if(r->packet_type == 18 && r->text[0]) {
+                    snprintf(heard->name, sizeof(heard->name), "Private: %.23s",
+                             peer_name[0] ? peer_name : "unknown peer");
+                    snprintf(heard->detail, sizeof(heard->detail), "%.67s", r->text);
+                } else {
+                    snprintf(heard->detail, sizeof(heard->detail), "%.47s", r->detail);
+                }
             }
         }
         furi_mutex_release(a->mutex);
@@ -760,10 +792,17 @@ static void describe_addressed_private(App* a) {
 static int32_t decode_worker(void* context) {
     App* a = context;
     File* catalog_file = storage_file_alloc(a->storage);
-    if(storage_file_open(
-           catalog_file, EXT_PATH("apps_data/lora_detect_rx/channels.bin"), FSAM_READ, FSOM_OPEN_EXISTING))
+    bool catalog_open = storage_file_open(
+        catalog_file, APP_DATA_PATH("channels.bin"), FSAM_READ, FSOM_OPEN_EXISTING);
+    if(!catalog_open) {
+        storage_file_close(catalog_file);
+        catalog_open = storage_file_open(
+            catalog_file, APP_ASSETS_PATH("channels.bin"), FSAM_READ, FSOM_OPEN_EXISTING);
+    }
+    if(catalog_open)
         a->catalog_file = catalog_file;
     else {
+        storage_file_close(catalog_file);
         storage_file_free(catalog_file);
         catalog_file = NULL;
     }

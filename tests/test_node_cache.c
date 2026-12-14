@@ -45,6 +45,13 @@ int main(void) {
     assert(strstr(request.detail, "Subty?") && strstr(request.detail, "PaulHous?"));
     assert(strstr(request.detail, "subtype hidden"));
 
+    LoraPayloadResult direct = request;
+    direct.data[0] = 0x0a; /* direct text to 3f from fd */
+    direct.packet_type = 2;
+    direct.name[0] = 0;
+    assert(lora_node_cache_enrich(&cache, &direct, NULL, NULL));
+    assert(!strcmp(direct.name, "Private: Subty?"));
+
     LoraPayloadResult anon = {0};
     anon.data[0] = 0x1d; /* anonymous request, flood */
     anon.data[1] = 0;

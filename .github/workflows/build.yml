@@ -43,7 +43,7 @@ jobs:
           Path('release').mkdir()
           PY
           cp app/dist/lora_detect_rx.fap release/lora_detect_rx-${{ matrix.firmware }}.fap
-          cp catalog/channels.bin release/channels.bin
+          cp app/files/channels.bin release/channels.bin
       - uses: actions/upload-artifact@v4
         with:
           name: lora-detect-rx-${{ matrix.firmware }}

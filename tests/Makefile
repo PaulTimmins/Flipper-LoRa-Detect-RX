@@ -17,7 +17,7 @@ test_protocol: test_protocol.c public_chat_vectors.h ../app/protocol.c ../app/mc
 	$(CC) $(CFLAGS) test_protocol.c ../app/protocol.c ../app/mc_public.c ../app/identity_name.c ../app/payload.c ../app/edge_correlate.c $(LDLIBS) -o $@
 test_capture: test_capture.c ../app/capture_codec.h
 	$(CC) $(CFLAGS) test_capture.c -o $@
-test_channel_catalog: test_channel_catalog.c ../app/channel_catalog.c ../app/channel_catalog.h ../catalog/channels.bin ../app/protocol.c ../app/mc_public.c ../app/payload.c ../app/edge_correlate.c
+test_channel_catalog: test_channel_catalog.c ../app/channel_catalog.c ../app/channel_catalog.h ../app/files/channels.bin ../app/protocol.c ../app/mc_public.c ../app/payload.c ../app/edge_correlate.c
 	$(CC) $(CFLAGS) test_channel_catalog.c ../app/channel_catalog.c ../app/protocol.c ../app/mc_public.c ../app/payload.c ../app/edge_correlate.c ../app/identity_name.c $(LDLIBS) -o $@
 test_node_cache: test_node_cache.c ../app/node_cache.c ../app/node_cache.h ../app/payload.h
 	$(CC) $(CFLAGS) test_node_cache.c ../app/node_cache.c -o $@

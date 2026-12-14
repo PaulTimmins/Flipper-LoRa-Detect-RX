@@ -94,6 +94,15 @@ bool lora_node_cache_enrich(
                          "%02X%02X%02X %.21s?", hop[0], hop[1], hop[2], name);
         }
     }
+    if(packet->packet_type == 2) {
+        if(packet->length - at < 2) return packet->route_hint[0] != 0;
+        char source_name[33];
+        if(resolve(cache, lookup, lookup_context, packet->data + at + 1, 1, source_name)) {
+            snprintf(packet->name, sizeof(packet->name), "Private: %.22s?", source_name);
+            return true;
+        }
+        return packet->route_hint[0] != 0;
+    }
     if(packet->packet_type == 0 || packet->packet_type == 1) {
         if(packet->length - at < 4) return false;
         uint8_t to = packet->data[at], from = packet->data[at + 1];

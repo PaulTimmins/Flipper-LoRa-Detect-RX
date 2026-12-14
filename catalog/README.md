@@ -1,8 +1,9 @@
 # SD channel catalogue
 
-`channels.bin` is the optional SD-side MeshCore channel lookup file. Install it
-as `/ext/apps_data/lora_detect_rx/channels.bin`. The app keeps the file on the SD
-card and reads at most one hash bucket for a group text packet. Missing or bad
+`app/files/channels.bin` is the bundled MeshCore channel lookup file. The app
+unpacks it to its assets directory on first launch and reads at most one hash
+bucket for a group text packet. A custom file at
+`/ext/apps_data/lora_detect_rx/channels.bin` takes priority. Missing or bad
 files leave Public and the manually configured hashtag channel available.
 
 Source: [`meshcore-channels/channels-unique.json`](https://github.com/marcelverdult/meshcore-channels),
@@ -18,7 +19,7 @@ are already present in the source catalogue, including the distinct `#public`.
 Regenerate from that exact snapshot with:
 
 ```sh
-python3 tools/build_channel_catalog.py channels-unique.json catalog/channels.bin
+python3 tools/build_channel_catalog.py channels-unique.json app/files/channels.bin
 ```
 
 Format v1: 8-byte `MCCAT001` magic, 32-bit little-endian entry count, 257

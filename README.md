@@ -13,6 +13,8 @@ This repository contains the catalog candidate. The separate [LoRa Mesh TX](http
 
 Scanning and decoding are CPU intensive. The app keeps eight recent detections in RAM and can look up known MeshCore channel names and node adverts in SD indexes. Public and LongFast chat decoding is on by default; a custom MeshCore hashtag has no default and can be configured in Settings. Private text can be decrypted only if an appropriate local identity and the sender key are available. This receive-only app does not advertise itself, send ACKs, or transmit messages.
 
+The packet screen starts with `MC` or `MT`, frequency, `W` (watch) or `S` (scan), and recording status. After a decode, the next line shows the chat channel, a private sender when the advert index resolves one, or the packet type. The rows below show text, advert names, routes, or other recovered details. A `?` after a private sender is a cache hint, not proof of identity. A direct message to another node remains encrypted; knowing a public key or scanning its QR code does not reveal the message key.
+
 ## Build
 
 ```sh
@@ -21,7 +23,7 @@ cd app
 ufbt
 ```
 
-The app ID is `lora_detect_rx`; it can coexist with the TX app, whose ID is `lora_detect`. Logs and settings live under `/ext/apps_data/lora_detect_rx/`. To enable optional known-channel lookup, copy `catalog/channels.bin` to that directory. The file includes `#pikachu-messages` and other community channels. The app also supports a manually configured hashtag. Radio observations can include other people's data; review logs before sharing them.
+The app ID is `lora_detect_rx`; it can coexist with the TX app, whose ID is `lora_detect`. Logs and settings live under `/ext/apps_data/lora_detect_rx/`. A known-channel catalogue is bundled with the app and available automatically. To override it, place a custom `channels.bin` in the app data directory. The bundled file includes `#pikachu-messages` and other community channels. The app also supports a manually configured hashtag. Radio observations can include other people's data; review logs before sharing them.
 
 Host regressions: `make -C tests check` (Python `numpy`, `scipy`, and `cryptography` required). The CI workflow builds against official firmware SDKs 1.4.3 and 1.5.1.
 

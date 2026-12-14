@@ -29,7 +29,7 @@ static bool find_channel(const LoraMcChannel* channel, void* context) {
 }
 
 int main(void) {
-    FILE* file = fopen("../catalog/channels.bin", "rb");
+    FILE* file = fopen("../app/files/channels.bin", "rb");
     assert(file);
     assert(!fseek(file, 0, SEEK_END));
     long length = ftell(file);
